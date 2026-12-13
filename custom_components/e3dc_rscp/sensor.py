@@ -1038,9 +1038,48 @@ async def async_setup_entry(
         entities.append(E3DCSensor(coordinator, power_description, entry.unique_id))
 
         for phase in ("l1", "l2", "l3"):
+            phase_power_description = E3DCSensorEntityDescription(
+                has_entity_name=True,
+                translation_key="powermeter-phase",
+                translation_placeholders={
+                    "meter": powermeter_config["name"],
+                    "phase": phase[-1],
+                },
+                key=f"{powermeter_config['key']}-{phase}",
+                icon="mdi:meter-electric",
+                native_unit_of_measurement=UnitOfPower.WATT,
+                suggested_display_precision=0,
+                device_class=SensorDeviceClass.POWER,
+                state_class=SensorStateClass.MEASUREMENT,
+            )
+            entities.append(
+                E3DCSensor(coordinator, phase_power_description, entry.unique_id)
+            )
+            phase_voltage_description = E3DCSensorEntityDescription(
+                has_entity_name=True,
+                translation_key="powermeter-voltage-phase",
+                translation_placeholders={
+                    "meter": powermeter_config["name"],
+                    "phase": phase[-1],
+                },
+                key=f"{powermeter_config['key']}-voltage-{phase}",
+                icon="mdi:sine-wave",
+                native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+                suggested_display_precision=1,
+                device_class=SensorDeviceClass.VOLTAGE,
+                state_class=SensorStateClass.MEASUREMENT,
+                entity_registry_enabled_default=False,
+            )
+            entities.append(
+                E3DCSensor(coordinator, phase_voltage_description, entry.unique_id)
+            )
             phase_energy_description = E3DCSensorEntityDescription(
                 has_entity_name=True,
-                name=f"{powermeter_config['name']} L{phase[-1]} energy",
+                translation_key="powermeter-energy-phase",
+                translation_placeholders={
+                    "meter": powermeter_config["name"],
+                    "phase": phase[-1],
+                },
                 key=f"{powermeter_config['key']}-energy-{phase}",
                 icon="mdi:meter-electric",
                 native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
@@ -1191,7 +1230,7 @@ async def async_setup_entry(
     # Create battery module sensors after pack sensors
     # This ensures pack devices exist before modules reference them via via_device_id
     for battery in coordinator.batteries:
-        unique_id = list(battery["deviceInfo"]["identifiers"])[0][1]
+        unique_id = battery["uniqueId"]
         battery_key = battery["key"]
 
         # Create raw sensors
@@ -1242,7 +1281,7 @@ async def async_setup_entry(
 
     for wallbox in coordinator.wallboxes:
         # Get the UID & Key for the given wallbox
-        unique_id = list(wallbox["deviceInfo"]["identifiers"])[0][1]
+        unique_id = wallbox["key"]
         wallbox_key = wallbox["key"]
 
         wallbox_app_software_description = E3DCSensorEntityDescription(

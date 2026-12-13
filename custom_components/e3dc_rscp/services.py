@@ -200,10 +200,7 @@ def _resolve_wallbox_id(hass: HomeAssistant, devid: str, service_name: str) -> i
             f"{service_name}: Unkown device ID {devid}."
         )
     for wallbox in coordinator.wallboxes:
-        if (
-            list(wallbox["deviceInfo"]["identifiers"])[0][1]
-            == list(dev.identifiers)[0][1]
-        ):
+        if wallbox["key"] == list(dev.identifiers)[0][1]:
             return wallbox["index"]
 
     raise HomeAssistantError(
